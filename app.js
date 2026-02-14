@@ -1,0 +1,36 @@
+require("dotenv").config();
+const express = require("express");
+const mongoose = require("mongoose");
+const session = require("express-session");
+const routes = require("./routes/index"); // Import our new routes
+
+const app = express();
+
+// Database Connection
+mongoose
+  .connect(process.env.MONGO_URI || "mongodb://127.0.0.1:27017/api_master")
+  .then(() => console.log("MongoDB Connected"))
+  .catch((err) => console.log(err));
+
+// Middleware
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json()); // Crucial for parsing JSON bodies
+app.use(express.static("public"));
+app.use(
+  session({
+    secret: "super_secret_key",
+    resave: false,
+    saveUninitialized: false,
+  }),
+);
+
+app.set("view engine", "ejs");
+
+// Use the routes
+app.use("/", routes);
+
+// Start Server
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () =>
+  console.log(`API Master MVC Server running on http://localhost:${PORT}`),
+);

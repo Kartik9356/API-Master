@@ -1,0 +1,20 @@
+const express = require("express");
+const router = express.Router();
+
+const authController = require("../controllers/authController");
+const apiController = require("../controllers/apiController");
+
+// Dashboard Route
+router.get("/", apiController.getDashboard);
+
+// Auth Routes
+router.get("/login", authController.getLogin);
+router.post("/login", authController.postLogin);
+router.get("/register", authController.getRegister);
+router.post("/register", authController.postRegister);
+router.get("/logout", authController.logout);
+
+// API Testing Route (The Proxy)
+router.post("/api/send-request", apiController.sendApiRequest);
+
+module.exports = router;
