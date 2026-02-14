@@ -1,94 +1,82 @@
-// Helper to check if text is valid JSON
-function isValidJSON(text) {
-  if (!text.trim()) return true; // Empty is okay
-  try {
-    JSON.parse(text);
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
+// ==========================================
+// main.js - Controller & Event Listeners
+// ==========================================
 
-document.getElementById("sendBtn").addEventListener("click", async () => {
-  const method = document.getElementById("method").value;
-  const url = document.getElementById("url").value;
-  let body = document.getElementById("jsonBody").value;
-  let headers = document.getElementById("headers").value;
+import { sendApiRequest } from "./api.js";
+import {
+  DOM,
+  currentTab,
+  isValidJSON,
+  switchToResponseTab,
+  switchToCodeTab,
+  updateSnippet,
+  renderResponse,
+} from "./ui.js";
 
-  const sendBtn = document.getElementById("sendBtn");
-  const output = document.getElementById("responseOutput");
+// --- Tab Switching Events ---
+DOM.tabResponse.addEventListener("click", switchToResponseTab);
+DOM.tabCode.addEventListener("click", switchToCodeTab);
+DOM.codeLang.addEventListener("change", updateSnippet);
 
-  // 1. Validate URL
+// --- Send API Request Logic ---
+DOM.sendBtn.addEventListener("click", async () => {
+  const method = DOM.method.value;
+  const url = DOM.url.value;
+  let body = DOM.jsonBody.value;
+  let headers = DOM.headers.value;
+
+  // Validation
   if (!url) {
     alert("Please enter a URL");
     return;
   }
-
-  // 2. Validate Body JSON
   if (!isValidJSON(body)) {
-    alert(
-      "Invalid JSON in Request Body. Please check your syntax (e.g., ensure keys have double quotes).",
-    );
+    alert("Invalid JSON in Request Body.");
     return;
   }
-
-  // 3. Validate Headers JSON
   if (!isValidJSON(headers)) {
-    alert("Invalid JSON in Headers. Please check your syntax.");
+    alert("Invalid JSON in Headers.");
     return;
   }
 
   // UI Feedback
-  sendBtn.innerText = "Sending...";
-  sendBtn.disabled = true;
-  output.innerText = "Loading...";
-  output.removeAttribute("data-highlighted");
+  switchToResponseTab();
+  DOM.sendBtn.innerText = "Sending...";
+  DOM.sendBtn.disabled = true;
+  DOM.responseOutput.innerText = "Loading...";
+  DOM.responseOutput.removeAttribute("data-highlighted");
 
-  try {
-    const res = await fetch("/api/send-request", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      // Send empty object {} if the box is empty
-      body: JSON.stringify({
-        method,
-        url,
-        body: body.trim() || "{}",
-        headers: headers.trim() || "{}",
-      }),
-    });
+  // Fetch Data from Service
+  const data = await sendApiRequest(
+    method,
+    url,
+    body.trim() || "{}",
+    headers.trim() || "{}",
+  );
 
-    const data = await res.json();
+  // Update UI View
+  renderResponse(data);
 
-    if (data.error) {
-      output.innerHTML = `<span class="text-red-400">Error: ${data.error}</span>`;
-    } else {
-      // Pretty Print the Response
-      let finalData = data.data;
-      if (typeof finalData === "string") {
-        try {
-          finalData = JSON.parse(finalData);
-        } catch (e) {}
-      }
-      output.textContent = JSON.stringify(finalData, null, 2);
-      hljs.highlightElement(output);
+  // Reset Button
+  DOM.sendBtn.innerText = "Send";
+  DOM.sendBtn.disabled = false;
+});
 
-      // Update Stats
-      document.getElementById("resStatus").innerText =
-        `Status: ${data.status} ${data.statusText}`;
-      document.getElementById("resStatus").className =
-        data.status >= 200 && data.status < 300
-          ? "text-green-400"
-          : "text-red-400";
-      document.getElementById("resTime").innerText =
-        `Time: ${data.duration} ms`;
-      document.getElementById("resSize").innerText =
-        `Size: ${(JSON.stringify(data.data).length / 1024).toFixed(2)} KB`;
-    }
-  } catch (err) {
-    console.error(err);
-    output.innerText = "Network Error: Could not connect to server.";
-  }
+// --- Copy Button Logic ---
+DOM.copyBtn.addEventListener("click", () => {
+  const textToCopy =
+    currentTab === "response"
+      ? DOM.responseOutput.innerText
+      : DOM.codeSnippet.innerText;
 
-  sendBtn.innerText = "Send";
-  sendBtn.disabled = false;
+  navigator.clipboard.writeText(textToCopy).then(() => {
+    const originalText = DOM.copyBtn.innerText;
+    DOM.copyBtn.innerText = "Copied!";
+    DOM.copyBtn.classList.replace("bg-gray-700", "bg-green-600");
+
+    setTimeout(() => {
+      DOM.copyBtn.innerText = originalText;
+      DOM.copyBtn.classList.replace("bg-green-600", "bg-gray-700");
+    }, 2000);
+  });
 });

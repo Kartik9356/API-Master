@@ -48,8 +48,7 @@
         </aside>
 
        <main class="flex-1 flex flex-col p-4 min-h-0">
-            
-            <div class="flex gap-2 mb-4 shrink-0">
+<div class="flex gap-2 mb-4 shrink-0">
                 <select id="method" class="bg-gray-800 border border-gray-600 rounded px-4 py-2 focus:outline-none focus:border-green-500 font-bold">
                     <option value="GET">GET</option>
                     <option value="POST">POST</option>
@@ -76,25 +75,46 @@
                         placeholder='{ "Authorization": "Bearer token..." }'></textarea>
                 </div>
 
-                <div class="flex flex-col gap-2 h-full min-h-0">
-                    <div class="flex justify-between items-center text-sm text-gray-400 shrink-0">
-                        <span class="font-semibold">Response</span>
-                        <div class="flex gap-3 text-xs">
-                            <span id="resStatus" class="text-gray-500">Status: --</span>
-                            <span id="resTime" class="text-gray-500">Time: -- ms</span>
-                            <span id="resSize" class="text-gray-500">Size: -- KB</span>
+                <div class="flex flex-col gap-2 h-full min-h-0 w-full">
+                    
+                    <div class="flex justify-between items-end text-sm text-gray-400 shrink-0 border-b border-gray-700 pb-2">
+                        
+                        <div class="flex gap-4">
+                            <button id="tabResponse" class="font-bold text-green-400 border-b-2 border-green-400 pb-1 transition">Response</button>
+                            <button id="tabCode" class="font-bold text-gray-500 hover:text-gray-300 pb-1 transition">Code Snippet</button>
+                        </div>
+                        
+                        <div class="flex gap-3 items-center">
+                            <div id="responseStats" class="flex gap-3 text-xs">
+                                <span id="resStatus">Status: --</span>
+                                <span id="resTime">Time: -- ms</span>
+                                <span id="resSize">Size: -- KB</span>
+                            </div>
+                            
+                            <select id="codeLang" class="hidden bg-gray-800 border border-gray-600 rounded px-2 py-1 focus:outline-none focus:border-green-500 text-xs font-bold">
+                                <option value="fetch">JS (Fetch)</option>
+                                <option value="axios">Node (Axios)</option>
+                                <option value="curl">cURL</option>
+                            </select>
+
+                            <button id="copyBtn" class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded text-white text-xs transition flex items-center gap-1">
+                                Copy
+                            </button>
                         </div>
                     </div>
-                    <div class="flex-1 bg-gray-800 border border-gray-600 rounded relative">
-                         <pre class="absolute inset-0 overflow-auto p-4"><code id="responseOutput" class="language-json">Waiting for request...</code></pre>
+
+                    <div class="flex-1 bg-gray-800 border border-gray-600 rounded relative overflow-hidden">
+                        
+                        <pre id="responsePre" class="absolute inset-0 overflow-auto p-4"><code id="responseOutput" class="language-json">Waiting for request...</code></pre>
+                        
+                        <pre id="codePre" class="absolute inset-0 overflow-auto p-4 hidden whitespace-pre-wrap"><code id="codeSnippet" class="text-sm"></code></pre>
+                        
                     </div>
                 </div>
             </div>
-
         </main>
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
-    <script src="/js/main.js"></script>
-</body>
+    <script type="module" src="/js/main.js"></script></body>
 </html>
