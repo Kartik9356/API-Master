@@ -1,7 +1,7 @@
 // ==========================================
 // main.js - Controller & Event Listeners
 // ==========================================
-import { sendApiRequest, saveToCollection } from "./api.js";
+import { sendApiRequest, saveToCollection, sendStressTest } from "./api.js";
 import {
   DOM,
   currentTab,
@@ -238,5 +238,55 @@ DOM.sendBtn.addEventListener("click", async () => {
   renderResponse(data);
 
   DOM.sendBtn.innerText = "Send";
+  DOM.sendBtn.disabled = false;
+});
+
+// ==========================================
+// 4. STRESS TEST (Load Tester) LOGIC
+// ==========================================
+
+DOM.stressTestBtn.addEventListener("click", async () => {
+  const method = DOM.method.value;
+  const url = DOM.url.value;
+  let body = DOM.jsonBody.value;
+  let headers = DOM.headers.value;
+
+  if (!url) {
+    alert("Please enter a URL to stress test.");
+    return;
+  }
+
+  // Ask user for the number of concurrent requests
+  const countInput = prompt(
+    "How many simultaneous requests do you want to send? (Max 50)",
+    "10",
+  );
+  if (!countInput || isNaN(countInput)) return;
+
+  const count = parseInt(countInput);
+
+  // Update UI to show testing is in progress
+  switchToResponseTab();
+  DOM.stressTestBtn.innerText = "Testing...";
+  DOM.stressTestBtn.disabled = true;
+  DOM.sendBtn.disabled = true;
+  DOM.responseOutput.innerText = `Firing ${count} requests simultaneously... Please wait.`;
+  DOM.responseOutput.removeAttribute("data-highlighted");
+
+  // Call the backend stress test API
+  const data = await sendStressTest(
+    method,
+    url,
+    body.trim() || "{}",
+    headers.trim() || "{}",
+    count,
+  );
+
+  // Render the analytics result in the Response window
+  renderResponse(data);
+
+  // Reset Buttons
+  DOM.stressTestBtn.innerText = "🚀 Stress Test";
+  DOM.stressTestBtn.disabled = false;
   DOM.sendBtn.disabled = false;
 });

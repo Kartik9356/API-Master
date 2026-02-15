@@ -119,3 +119,107 @@ exports.getCollectionDocs = async (req, res) => {
     res.status(500).send("Server Error generating documentation");
   }
 };
+
+// 4. Run Advanced Stress Test (Batched Load Tester)
+exports.runStressTest = async (req, res) => {
+  if (!req.session.userId)
+    return res.status(401).json({ error: "Unauthorized" });
+
+  const { method, url, headers = "{}", body = "{}", count = 10 } = req.body;
+
+  // We removed the hard limit of 50! Now you can test up to 5000.
+  const totalRequests = Math.min(parseInt(count), 5000);
+
+  try {
+    const parsedHeaders = JSON.parse(headers);
+    const parsedBody = JSON.parse(body);
+
+    let successCount = 0;
+    let failCount = 0;
+    let responseTimes = []; // Array to track the speed of every single request
+
+    const testStartTime = Date.now();
+
+    // --- BATCH PROCESSING LOGIC ---
+    const BATCH_SIZE = 50; // Process 50 requests at a time so Node.js doesn't crash
+
+    for (let i = 0; i < totalRequests; i += BATCH_SIZE) {
+      const batchPromises = [];
+      const currentBatchSize = Math.min(BATCH_SIZE, totalRequests - i);
+
+      for (let j = 0; j < currentBatchSize; j++) {
+        const reqStartTime = Date.now(); // Time individual request
+
+        batchPromises.push(
+          axios({
+            method,
+            url,
+            headers: parsedHeaders,
+            data: parsedBody,
+            validateStatus: () => true, // Don't crash on 4xx/5xx errors
+            timeout: 10000, // Increased timeout to 10 seconds
+          })
+            .then((response) => {
+              // Calculate how long this specific request took
+              responseTimes.push(Date.now() - reqStartTime);
+
+              if (response.status >= 200 && response.status < 300) {
+                successCount++;
+              } else {
+                failCount++;
+              }
+            })
+            .catch((err) => {
+              // Network error or timeout
+              responseTimes.push(Date.now() - reqStartTime);
+              failCount++;
+            }),
+        );
+      }
+
+      // Wait for this batch of 50 to finish before starting the next batch!
+      await Promise.all(batchPromises);
+    }
+
+    const totalDuration = Date.now() - testStartTime;
+
+    // --- CALCULATE ADVANCED METRICS ---
+    let avgTime = 0,
+      minTime = 0,
+      maxTime = 0;
+    if (responseTimes.length > 0) {
+      avgTime = (
+        responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length
+      ).toFixed(2);
+      minTime = Math.min(...responseTimes);
+      maxTime = Math.max(...responseTimes);
+    }
+
+    // Send the beautiful analytics back to the UI
+    res.json({
+      data: {
+        message: " Advanced Stress Test Complete",
+        targetUrl: url,
+        totalRequestsExecuted: totalRequests,
+        successfulRequests: successCount,
+        failedRequests: failCount,
+        metrics: {
+          totalTimeTakenMs: totalDuration,
+          averageResponseTimeMs: avgTime,
+          fastestResponseMs: minTime,
+          slowestResponseMs: maxTime,
+        },
+      },
+      status: 200,
+      statusText: "OK",
+      duration: totalDuration,
+    });
+  } catch (error) {
+    res
+      .status(500)
+      .json({
+        error:
+          "Configuration Error: Make sure your Headers and Body are valid JSON.",
+      });
+  }
+};
