@@ -6,6 +6,8 @@ import {
   DOM,
   currentTab,
   isValidJSON,
+  getSafeJson, // <-- Make sure this is imported
+  CookieJar, // <-- Make sure this is imported
   switchToResponseTab,
   switchToCodeTab,
   updateSnippet,
@@ -174,4 +176,67 @@ document.querySelectorAll(".collection-item").forEach((item) => {
     DOM.resTime.innerText = "Time: -- ms";
     DOM.resSize.innerText = "Size: -- KB";
   });
+});
+
+DOM.clearCookiesBtn.addEventListener("click", () => {
+  CookieJar.clear();
+});
+
+DOM.sendBtn.addEventListener("click", async () => {
+  const method = DOM.method.value;
+  const url = DOM.url.value;
+  let body = DOM.jsonBody.value;
+
+  // --- COOKIE INJECTION MAGIC ---
+  let parsedHeaders = getSafeJson(DOM.headers.value);
+  const savedCookies = CookieJar.getCookieString();
+
+  // If we have saved cookies, and the user hasn't manually typed a "Cookie" header, inject them!
+  if (savedCookies && !parsedHeaders["Cookie"] && !parsedHeaders["cookie"]) {
+    parsedHeaders["Cookie"] = savedCookies;
+  }
+
+  // Convert headers back to string for the API payload
+  let finalHeaders = JSON.stringify(parsedHeaders);
+  // ------------------------------
+
+  // Validation
+  if (!url) {
+    alert("Please enter a URL");
+    return;
+  }
+  if (!isValidJSON(body)) {
+    alert("Invalid JSON in Request Body.");
+    return;
+  }
+  if (!isValidJSON(DOM.headers.value)) {
+    alert("Invalid JSON in Headers.");
+    return;
+  }
+
+  switchToResponseTab();
+  DOM.sendBtn.innerText = "Sending...";
+  DOM.sendBtn.disabled = true;
+  DOM.responseOutput.innerText = "Loading...";
+  DOM.responseOutput.removeAttribute("data-highlighted");
+
+  // Fetch Data
+  const data = await sendApiRequest(
+    method,
+    url,
+    body.trim() || "{}",
+    finalHeaders, // Send the headers with the injected cookies
+  );
+
+  // --- SAVE NEW COOKIES ---
+  // If the server responded with a 'set-cookie' header (like during login), save it!
+  if (data.headers && data.headers["set-cookie"]) {
+    CookieJar.save(data.headers["set-cookie"]);
+  }
+  // ------------------------
+
+  renderResponse(data);
+
+  DOM.sendBtn.innerText = "Send";
+  DOM.sendBtn.disabled = false;
 });

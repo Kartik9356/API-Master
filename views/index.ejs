@@ -97,8 +97,12 @@
                     <textarea id="jsonBody" class="h-64 bg-gray-800 border border-gray-600 rounded p-4 font-mono text-sm focus:outline-none focus:border-green-500 resize-y" 
                         placeholder='{ "key": "value" }'></textarea>
                     
-                    <div class="text-sm font-semibold text-gray-400 mt-2">Headers (JSON)</div>
-                    <textarea id="headers" class="h-32 bg-gray-800 border border-gray-600 rounded p-4 font-mono text-sm focus:outline-none focus:border-green-500 resize-y" 
+                    <div class="flex justify-between items-center mt-2">
+                        <span class="text-sm font-semibold text-gray-400">Headers (JSON)</span>
+                        <button id="clearCookiesBtn" class="text-xs text-blue-400 hover:text-blue-300 border border-blue-500 hover:border-blue-400 rounded px-2 py-0.5 transition">
+                            🗑️ Clear Saved Cookies
+                        </button>
+                    </div>                    <textarea id="headers" class="h-32 bg-gray-800 border border-gray-600 rounded p-4 font-mono text-sm focus:outline-none focus:border-green-500 resize-y" 
                         placeholder='{ "Authorization": "Bearer token..." }'></textarea>
                 </div>
 
