@@ -45,13 +45,18 @@
                 <% }) %>
             </div>
 
-            <div id="collectionsList" class="flex-1 overflow-y-auto hidden p-2">
+          <div id="collectionsList" class="flex-1 overflow-y-auto hidden p-2">
                 <% if(collections && collections.length > 0) { %>
                     <% collections.forEach(col => { %>
                         <div class="mb-3">
-                            <div class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1">
-                                📁 <%= col.name %>
+                            
+                            <div class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center justify-between pr-2">
+                                <span>📁 <%= col.name %></span>
+                                <a href="/docs/<%= col._id %>" target="_blank" class="text-blue-400 hover:text-blue-300 transition cursor-pointer flex items-center gap-1 bg-gray-900 px-2 py-1 rounded border border-gray-700 hover:border-blue-500 normal-case tracking-normal">
+                                    📄 Docs
+                                </a>
                             </div>
+
                             <% col.requests.forEach(req => { %>
                                 <div class="collection-item p-2 bg-gray-900 border border-gray-700 rounded mb-1 hover:border-gray-500 cursor-pointer transition text-xs flex gap-2 items-center"
                                      data-method="<%= req.method %>"

@@ -98,3 +98,24 @@ exports.saveToCollection = async (req, res) => {
     res.status(500).json({ error: "Failed to save collection" });
   }
 };
+
+// 5. Generate Public API Documentation
+exports.getCollectionDocs = async (req, res) => {
+  try {
+    // Fetch the collection by the ID in the URL and get the creator's username
+    const collection = await Collection.findById(req.params.id).populate(
+      "user",
+      "username",
+    );
+
+    if (!collection) {
+      return res.status(404).send("Collection not found");
+    }
+
+    // Render the new documentation webpage
+    res.render("docs", { collection });
+  } catch (error) {
+    console.error(error);
+    res.status(500).send("Server Error generating documentation");
+  }
+};

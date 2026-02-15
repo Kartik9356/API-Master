@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= collection.name %> - API Documentation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/atom-one-dark.min.css">
+    
+    <script>
+        function copyCode(btn, elementId) {
+            const codeText = document.getElementById(elementId).innerText;
+            navigator.clipboard.writeText(codeText).then(() => {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = "✅ Copied!";
+                btn.classList.replace('bg-gray-700', 'bg-green-600');
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.replace('bg-green-600', 'bg-gray-700');
+                }, 2000);
+            });
+        }
+    </script>
+</head>
+<body class="bg-gray-900 text-gray-200 font-sans antialiased p-4 md:p-8 min-h-screen">
+    <div class="max-w-6xl mx-auto">
+        
+        <header class="mb-10 border-b border-gray-700 pb-6">
+            <h1 class="text-4xl font-bold text-white mb-2"><%= collection.name %></h1>
+            <p class="text-gray-400">Public API Documentation • Published by <span class="text-green-400 font-semibold"><%= collection.user.username %></span></p>
+        </header>
+
+        <main class="flex flex-col gap-12">
+            <% if(collection.requests.length === 0) { %>
+                <div class="text-center text-gray-500 italic">No API requests have been saved to this collection yet.</div>
+            <% } %>
+
+            <% collection.requests.forEach((req, index) => { %>
+                <div class="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden shadow-2xl">
+                    
+                    <div class="bg-gray-950 border-b border-gray-700 px-6 py-4 flex items-center gap-4">
+                        <% 
+                            let methodColor = 'text-blue-400';
+                            if(req.method === 'GET') methodColor = 'text-green-400';
+                            if(req.method === 'POST') methodColor = 'text-yellow-400';
+                            if(req.method === 'DELETE') methodColor = 'text-red-400';
+                        %>
+                        <span class="font-bold text-lg <%= methodColor %> w-16"><%= req.method %></span>
+                        <span class="text-white font-mono text-sm flex-1 break-all"><%= req.url %></span>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-0">
+                        
+                        <div class="p-6 border-b lg:border-b-0 lg:border-r border-gray-700">
+                            <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                                <span class="bg-gray-700 text-gray-300 px-2 py-0.5 rounded text-[10px] tracking-widest uppercase">Endpoint</span> 
+                                <%= req.requestName %>
+                            </h2>
+                            
+                            <% if(req.headers && req.headers !== '{}') { %>
+                                <div class="mb-6">
+                                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Headers</h3>
+                                    <div class="bg-gray-900 border border-gray-700 rounded-md">
+                                        <pre class="overflow-x-auto p-4 text-sm"><code class="language-json"><%= req.headers %></code></pre>
+                                    </div>
+                                </div>
+                            <% } else { %>
+                                <div class="mb-6">
+                                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Headers</h3>
+                                    <p class="text-sm text-gray-500 italic">No custom headers required.</p>
+                                </div>
+                            <% } %>
+
+                            <% if(req.body && req.body !== '{}') { %>
+                                <div>
+                                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Request Body (JSON)</h3>
+                                    <div class="bg-gray-900 border border-gray-700 rounded-md">
+                                        <pre class="overflow-x-auto p-4 text-sm"><code class="language-json"><%= req.body %></code></pre>
+                                    </div>
+                                </div>
+                            <% } else if (['POST', 'PUT', 'PATCH'].includes(req.method)) { %>
+                                <div>
+                                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Request Body</h3>
+                                    <p class="text-sm text-gray-500 italic">No body payload provided.</p>
+                                </div>
+                            <% } %>
+                        </div>
+
+                        <div class="p-6 bg-[#1e2227]">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest">Client Integration (JavaScript)</h3>
+                                <button onclick="copyCode(this, 'code-<%= index %>')" class="text-xs font-bold bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded text-white transition flex items-center gap-1 shadow">
+                                    📋 Copy Code
+                                </button>
+                            </div>
+                            
+                            <% 
+                                let safeHeaders = req.headers && req.headers !== '{}' ? req.headers : '{\n  "Content-Type": "application/json"\n}';
+                                
+                                let codeStr = `// 1. Define the API URL\n`;
+                                codeStr += `const apiUrl = "${req.url}";\n\n`;
+                                
+                                codeStr += `// 2. Configure the Request\n`;
+                                codeStr += `const requestOptions = {\n`;
+                                codeStr += `  method: "${req.method}",\n`;
+                                codeStr += `  headers: ${safeHeaders.trim().replace(/\n/g, '\n  ')}`;
+                                
+                                if (['POST', 'PUT', 'PATCH'].includes(req.method) && req.body && req.body !== '{}') {
+                                    codeStr += `,\n  body: JSON.stringify(${req.body.trim().replace(/\n/g, '\n  ')})\n`;
+                                } else {
+                                    codeStr += `\n`;
+                                }
+                                codeStr += `};\n\n`;
+
+                                codeStr += `// 3. Send Request & Handle Response\n`;
+                                codeStr += `fetch(apiUrl, requestOptions)\n`;
+                                codeStr += `  .then(response => {\n`;
+                                codeStr += `    if (!response.ok) throw new Error(\`HTTP Status: \${response.status}\`);\n`;
+                                codeStr += `    return response.json();\n`;
+                                codeStr += `  })\n`;
+                                codeStr += `  .then(data => {\n`;
+                                codeStr += `    console.log("✅ Success:", data);\n`;
+                                codeStr += `    // Use the 'data' variable in your UI here\n`;
+                                codeStr += `  })\n`;
+                                codeStr += `  .catch(error => {\n`;
+                                codeStr += `    console.error("❌ API Error:", error);\n`;
+                                codeStr += `  });`;
+                            %>
+                            
+                            <div class="bg-[#282c34] border border-gray-700 rounded-md relative shadow-inner overflow-hidden">
+                                <pre class="overflow-x-auto p-4 text-sm"><code id="code-<%= index %>" class="language-javascript"><%= codeStr %></code></pre>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            <% }) %>
+        </main>
+        
+        <footer class="mt-16 text-center text-gray-500 text-sm pb-8">
+            Powered by Custom API Master Architecture
+        </footer>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Pretty-print JSON blocks
+            document.querySelectorAll('pre code.language-json').forEach((el) => {
+                try {
+                    const json = JSON.parse(el.textContent);
+                    el.textContent = JSON.stringify(json, null, 2);
+                } catch(e) {} 
+            });
+            // Apply highlighting to all code blocks
+            document.querySelectorAll('pre code').forEach((el) => {
+                hljs.highlightElement(el);
+            });
+        });
+    </script>
+</body>
+</html>
