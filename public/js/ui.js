@@ -4,6 +4,16 @@
 
 // 1. Export DOM Elements so main.js can use them
 export const DOM = {
+  sideTabHistory: document.getElementById("sideTabHistory"),
+  sideTabCollections: document.getElementById("sideTabCollections"),
+  historyList: document.getElementById("historyList"),
+  collectionsList: document.getElementById("collectionsList"),
+  openSaveModalBtn: document.getElementById("openSaveModalBtn"),
+  closeSaveModalBtn: document.getElementById("closeSaveModalBtn"),
+  saveModal: document.getElementById("saveModal"),
+  confirmSaveBtn: document.getElementById("confirmSaveBtn"),
+  collectionName: document.getElementById("collectionName"),
+  requestName: document.getElementById("requestName"),
   method: document.getElementById("method"),
   url: document.getElementById("url"),
   jsonBody: document.getElementById("jsonBody"),

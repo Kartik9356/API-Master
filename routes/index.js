@@ -17,4 +17,7 @@ router.get("/logout", authController.logout);
 // API Testing Route (The Proxy)
 router.post("/api/send-request", apiController.sendApiRequest);
 
+// NEW: Save to Collection Route
+router.post('/api/collections/save', apiController.saveToCollection);
+
 module.exports = router;

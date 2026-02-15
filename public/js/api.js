@@ -15,3 +15,17 @@ export async function sendApiRequest(method, url, body, headers) {
     return { error: "Network Error: Could not connect to server." };
   }
 }
+
+export async function saveToCollection(data) {
+    try {
+        const res = await fetch('/api/collections/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        return await res.json();
+    } catch (err) {
+        console.error(err);
+        return { error: "Failed to save collection." };
+    }
+}

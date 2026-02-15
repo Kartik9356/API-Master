@@ -1,8 +1,7 @@
 // ==========================================
 // main.js - Controller & Event Listeners
 // ==========================================
-
-import { sendApiRequest } from "./api.js";
+import { sendApiRequest, saveToCollection } from "./api.js";
 import {
   DOM,
   currentTab,
@@ -78,5 +77,101 @@ DOM.copyBtn.addEventListener("click", () => {
       DOM.copyBtn.innerText = originalText;
       DOM.copyBtn.classList.replace("bg-green-600", "bg-gray-700");
     }, 2000);
+  });
+});
+
+DOM.sideTabHistory.addEventListener("click", () => {
+  DOM.sideTabHistory.className =
+    "flex-1 py-3 text-sm font-bold text-green-400 border-b-2 border-green-400 transition";
+  DOM.sideTabCollections.className =
+    "flex-1 py-3 text-sm font-bold text-gray-500 hover:text-gray-300 transition";
+  DOM.historyList.classList.remove("hidden");
+  DOM.collectionsList.classList.add("hidden");
+});
+
+DOM.sideTabCollections.addEventListener("click", () => {
+  DOM.sideTabCollections.className =
+    "flex-1 py-3 text-sm font-bold text-green-400 border-b-2 border-green-400 transition";
+  DOM.sideTabHistory.className =
+    "flex-1 py-3 text-sm font-bold text-gray-500 hover:text-gray-300 transition";
+  DOM.collectionsList.classList.remove("hidden");
+  DOM.historyList.classList.add("hidden");
+});
+
+// --- Save Modal Logic ---
+DOM.openSaveModalBtn.addEventListener("click", () => {
+  DOM.saveModal.classList.remove("hidden");
+});
+
+DOM.closeSaveModalBtn.addEventListener("click", () => {
+  DOM.saveModal.classList.add("hidden");
+});
+
+DOM.confirmSaveBtn.addEventListener("click", async () => {
+  const requestData = {
+    collectionName: DOM.collectionName.value,
+    requestName: DOM.requestName.value,
+    method: DOM.method.value,
+    url: DOM.url.value,
+    headers: DOM.headers.value || "{}",
+    body: DOM.jsonBody.value || "{}",
+  };
+
+  if (!requestData.collectionName || !requestData.requestName) {
+    alert("Please provide both a Collection Name and a Request Name.");
+    return;
+  }
+
+  DOM.confirmSaveBtn.innerText = "Saving...";
+
+  const result = await saveToCollection(requestData);
+
+  if (result.success) {
+    DOM.confirmSaveBtn.innerText = "Saved!";
+    DOM.confirmSaveBtn.classList.replace("bg-blue-600", "bg-green-600");
+
+    setTimeout(() => {
+      DOM.saveModal.classList.add("hidden");
+      DOM.confirmSaveBtn.innerText = "Save to Collection";
+      DOM.confirmSaveBtn.classList.replace("bg-green-600", "bg-blue-600");
+      // Reload page to show new collection in sidebar (simple approach for now)
+      window.location.reload();
+    }, 1000);
+  } else {
+    alert("Error saving: " + result.error);
+    DOM.confirmSaveBtn.innerText = "Save to Collection";
+  }
+});
+
+// --- Load Saved Request Logic ---
+document.querySelectorAll(".collection-item").forEach((item) => {
+  item.addEventListener("click", (e) => {
+    // 1. Get the clicked element
+    const el = e.currentTarget;
+
+    // 2. Read the hidden data attributes
+    const savedMethod = el.getAttribute("data-method");
+    const savedUrl = el.getAttribute("data-url");
+    const savedHeaders = el.getAttribute("data-headers");
+    const savedBody = el.getAttribute("data-body");
+
+    // 3. Inject them into the UI inputs
+    DOM.method.value = savedMethod;
+    DOM.url.value = savedUrl;
+
+    // Only inject headers/body if they aren't empty objects, to keep the UI clean
+    DOM.headers.value = savedHeaders === "{}" ? "" : savedHeaders;
+    DOM.jsonBody.value = savedBody === "{}" ? "" : savedBody;
+
+    // 4. Switch to Response tab and give user feedback
+    switchToResponseTab();
+    DOM.responseOutput.innerText =
+      "// Request loaded from collection.\n// Click 'Send' to execute.";
+    DOM.responseOutput.removeAttribute("data-highlighted");
+
+    // Reset stats
+    DOM.resStatus.innerText = "Status: --";
+    DOM.resTime.innerText = "Time: -- ms";
+    DOM.resSize.innerText = "Size: -- KB";
   });
 });

@@ -1,14 +1,26 @@
 const History = require("../models/History");
+const Collection = require("../models/Collection"); // <-- NEW
 const axios = require("axios");
 
+// 1. Load Dashboard
 exports.getDashboard = async (req, res) => {
   if (!req.session.userId) return res.redirect("/login");
+
+  // Fetch History
   const history = await History.find({ user: req.session.userId })
     .sort({ date: -1 })
     .limit(10);
-  res.render("index", { user: req.session.user, history });
+
+  // Fetch Collections <-- NEW
+  const collections = await Collection.find({ user: req.session.userId }).sort({
+    name: 1,
+  });
+
+  // Send both to the UI
+  res.render("index", { user: req.session.user, history, collections });
 };
 
+// 2. The API Proxy Server
 exports.sendApiRequest = async (req, res) => {
   if (!req.session.userId)
     return res.status(401).json({ error: "Unauthorized" });
@@ -45,5 +57,44 @@ exports.sendApiRequest = async (req, res) => {
     });
   } catch (error) {
     res.json({ error: error.message });
+  }
+};
+
+// 3. Save Request to Collection <-- NEW
+exports.saveToCollection = async (req, res) => {
+  if (!req.session.userId)
+    return res.status(401).json({ error: "Unauthorized" });
+
+  const { collectionName, requestName, method, url, headers, body } = req.body;
+
+  try {
+    // Find the collection, or create it if it doesn't exist
+    let collection = await Collection.findOne({
+      name: collectionName,
+      user: req.session.userId,
+    });
+
+    if (!collection) {
+      collection = new Collection({
+        name: collectionName,
+        user: req.session.userId,
+        requests: [],
+      });
+    }
+
+    // Add the new request to the array
+    collection.requests.push({
+      requestName,
+      method,
+      url,
+      headers,
+      body,
+    });
+
+    await collection.save();
+    res.json({ success: true, message: "Request saved to collection!" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to save collection" });
   }
 };

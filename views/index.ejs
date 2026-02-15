@@ -29,21 +29,45 @@
 
     <div class="flex flex-1 overflow-hidden">
         
-        <aside class="w-64 bg-gray-800 border-r border-gray-700 overflow-y-auto hidden md:block">
-            <div class="p-3 border-b border-gray-700 font-semibold text-gray-400">History</div>
-            <div id="history-list">
+       <aside class="w-64 bg-gray-800 border-r border-gray-700 overflow-hidden hidden md:flex flex-col">
+            <div class="flex border-b border-gray-700 shrink-0">
+                <button id="sideTabHistory" class="flex-1 py-3 text-sm font-bold text-green-400 border-b-2 border-green-400 transition">History</button>
+                <button id="sideTabCollections" class="flex-1 py-3 text-sm font-bold text-gray-500 hover:text-gray-300 transition">Collections</button>
+            </div>
+            
+            <div id="historyList" class="flex-1 overflow-y-auto">
                 <% history.forEach(req => { %>
                     <div class="p-3 border-b border-gray-700 hover:bg-gray-700 cursor-pointer transition">
-                        <span class="text-xs font-bold 
-                            <%= req.method === 'GET' ? 'text-green-400' : 
-                                req.method === 'POST' ? 'text-yellow-400' : 
-                                req.method === 'DELETE' ? 'text-red-400' : 'text-blue-400' %>">
-                            <%= req.method %>
-                        </span>
+                        <span class="text-xs font-bold <%= req.method === 'GET' ? 'text-green-400' : req.method === 'POST' ? 'text-yellow-400' : req.method === 'DELETE' ? 'text-red-400' : 'text-blue-400' %>"><%= req.method %></span>
                         <div class="text-xs text-gray-300 truncate"><%= req.url %></div>
                         <div class="text-[10px] text-gray-500 mt-1"><%= req.status %> • <%= req.date.toLocaleDateString() %></div>
                     </div>
                 <% }) %>
+            </div>
+
+            <div id="collectionsList" class="flex-1 overflow-y-auto hidden p-2">
+                <% if(collections && collections.length > 0) { %>
+                    <% collections.forEach(col => { %>
+                        <div class="mb-3">
+                            <div class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1">
+                                📁 <%= col.name %>
+                            </div>
+                            <% col.requests.forEach(req => { %>
+                                <div class="collection-item p-2 bg-gray-900 border border-gray-700 rounded mb-1 hover:border-gray-500 cursor-pointer transition text-xs flex gap-2 items-center"
+                                     data-method="<%= req.method %>"
+                                     data-url="<%= req.url %>"
+                                     data-headers="<%= req.headers %>"
+                                     data-body="<%= req.body %>">
+                                    
+                                    <span class="font-bold text-blue-400"><%= req.method %></span> 
+                                    <span class="truncate"><%= req.requestName %></span>
+                                </div>
+                            <% }) %>
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                    <div class="text-xs text-gray-500 text-center mt-4">No collections yet.</div>
+                <% } %>
             </div>
         </aside>
 
@@ -58,6 +82,9 @@
                 </select>
                 <input type="text" id="url" placeholder="Enter Request URL (e.g., https://jsonplaceholder.typicode.com/todos/1)" 
                     class="flex-1 bg-gray-800 border border-gray-600 rounded px-4 py-2 focus:outline-none focus:border-green-500">
+                <button id="openSaveModalBtn" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded font-bold transition flex items-center gap-2 text-sm">
+                    Save
+                </button>
                 <button id="sendBtn" class="bg-green-600 hover:bg-green-700 px-8 py-2 rounded font-bold transition flex items-center gap-2">
                     Send
                 </button>
@@ -113,6 +140,26 @@
                 </div>
             </div>
         </main>
+    </div>
+
+    <div id="saveModal" class="fixed inset-0 bg-black bg-opacity-80 hidden flex-col items-center justify-center z-50">
+        <div class="bg-gray-800 border border-gray-700 rounded-lg w-full max-w-md shadow-2xl overflow-hidden flex flex-col">
+            <div class="bg-gray-900 border-b border-gray-700 px-6 py-4 flex justify-between items-center shrink-0">
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">💾 Save Request</h2>
+                <button id="closeSaveModalBtn" class="text-gray-400 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+            <div class="p-6 flex flex-col gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">Collection Name (Folder)</label>
+                    <input type="text" id="collectionName" placeholder="e.g., Auth APIs" class="w-full bg-gray-900 border border-gray-600 rounded px-4 py-2 focus:outline-none focus:border-blue-500 text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">Request Name</label>
+                    <input type="text" id="requestName" placeholder="e.g., Login User" class="w-full bg-gray-900 border border-gray-600 rounded px-4 py-2 focus:outline-none focus:border-blue-500 text-white">
+                </div>
+                <button id="confirmSaveBtn" class="w-full bg-blue-600 hover:bg-blue-700 py-2 rounded font-bold transition mt-2">Save to Collection</button>
+            </div>
+        </div>
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
