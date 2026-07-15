@@ -1,0 +1,12 @@
+[build]
+  functions = "netlify/functions"
+  publish = "public" # Tells Netlify to serve your static files from here
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["views/**"] # Forces Netlify to pack your EJS templates
+
+[[redirects]]
+  from = "/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
